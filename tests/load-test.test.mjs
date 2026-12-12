@@ -46,10 +46,30 @@ test('ברירת מחדל: 5 משתמשים, דקה אחת, בלי חלוקה ל
 test('קלט שגוי נעצר לפני פנייה לאתר', () => {
   for (const total of ['0', '-1', '101', '5abc', '1.5', '$(id)']) assert.throws(() => load({ TOTAL_VUS: total }), /👥/);
   for (const duration of ['0s', '9s', '6m', 'one minute']) assert.throws(() => load({ TEST_DURATION: duration }), /⏱️/);
-  assert.throws(() => load({ TARGET_URL: 'https://example.com' }), /🎯/);
+  for (const bad of ['http://example.com', 'https://example.com/path', 'https://example.com?q=1', 'ftp://example.com', 'not-a-url', 'https://localhost']) {
+    assert.throws(() => load({ TARGET_URL: bad }), /🎯/, `should reject ${bad}`);
+  }
+  // כתובות HTTPS תקינות — לא זורקות
+  load({ TARGET_URL: 'https://example.com' });
+  load({ TARGET_URL: 'https://my-site.co.il' });
+  load({ TARGET_URL: 'https://sub.example.com:8443' });
   for (const value of ['0', '0.5', '31', 'abc']) assert.throws(() => load({ MIN_WAIT_SECONDS: value }), /⏳/);
   for (const value of ['0.5', '31', 'abc']) assert.throws(() => load({ MAX_WAIT_SECONDS: value }), /⏳/);
   assert.throws(() => load({ MIN_WAIT_SECONDS: '5', MAX_WAIT_SECONDS: '4' }), /⏳/);
+});
+
+test('EXPECTED_TEXT אופציונלי: ברירת מחדל מסתפקת ב־HTTP 200, אחרת בודקת טקסט', () => {
+  // ללא EXPECTED_TEXT: גם תגובת 200 ללא "עוגן פליי" מצליחה.
+  const noText = load({}, { body: 'Welcome to another site!' });
+  noText.api.iterate();
+  assert.deepEqual(noText.measurements.successful_visits, [1]);
+  // עם EXPECTED_TEXT: בודקים את הטקסט שסופק.
+  const custom = load({ EXPECTED_TEXT: 'Welcome' }, { body: 'Welcome to another site!' });
+  custom.api.iterate();
+  assert.deepEqual(custom.measurements.successful_visits, [1]);
+  const missing = load({ EXPECTED_TEXT: 'Missing' }, { body: 'Welcome to another site!' });
+  missing.api.iterate();
+  assert.deepEqual(missing.measurements.failed_visits, [1]);
 });
 
 test('100,000 משתמשים מתחלקים בדיוק בין 19 מחשבים', () => {
@@ -80,7 +100,7 @@ test('בדיקת הזמינות אינה נספרת ככניסת עומס', () =
 
 test('403 ועמוד חסימה עם קוד 200 עוצרים את הבדיקה המקדימה', () => {
   assert.throws(() => load({}, { status: 403 }).api.setup(), /403/);
-  assert.throws(() => load({}, { body: 'Just a moment...' }).api.setup(), /תוכן עוגן פליי לא זוהה/);
+  assert.throws(() => load({ EXPECTED_TEXT: 'עוגן פליי' }, { body: 'Just a moment...' }).api.setup(), /לא זוהה/);
 });
 
 test('כל כניסה נכשלת נספרת פעם אחת, עם סיבה אחת', () => {
@@ -93,7 +113,7 @@ test('כל כניסה נכשלת נספרת פעם אחת, עם סיבה אחת'
     [{ status: 200, body: 'Please sign in' }, 'unexpected_responses'],
   ];
   for (const [response, expected] of cases) {
-    const { api, measurements } = load({}, response);
+    const { api, measurements } = load({ EXPECTED_TEXT: 'עוגן פליי' }, response);
     api.iterate();
     assert.deepEqual(measurements.visits, [1]);
     assert.deepEqual(measurements.failed_visits, [1]);
@@ -106,7 +126,7 @@ test('כל כניסה נכשלת נספרת פעם אחת, עם סיבה אחת'
 });
 
 test('כניסה תקינה, לוגים מדגמיים ומניעת הצפה', () => {
-  const { api, measurements, messages } = load();
+  const { api, measurements, messages } = load({ EXPECTED_TEXT: 'עוגן פליי' });
   for (let n = 0; n < 10; n++) api.iterate();
   assert.equal(measurements.successful_visits.reduce((a, b) => a + b, 0), 10);
   assert.equal(messages.filter((message) => message.includes('דוגמת כניסה')).length, 1);

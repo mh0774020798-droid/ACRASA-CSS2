@@ -1,8 +1,18 @@
-name: "🚀 בדיקת עומס אתר עוגן פליי"
+name: "🚀 בדיקת עומס אתר"
 
 on:
   workflow_dispatch:
     inputs:
+      target_url:
+        description: '🌍 כתובת האתר לבדיקה (HTTPS; רק דומיין, ללא נתיב)'
+        required: true
+        default: 'https://ogenplay.com'
+        type: string
+      expected_text:
+        description: '📄 טקסט שחייב להופיע בתגובה (אופציונלי; ריק = מספיק HTTP 200)'
+        required: false
+        default: ''
+        type: string
       total_vus:
         description: '👥 מספר משתמשים מדומים במקביל (1–100; התחילו ב־5)'
         required: true
@@ -46,7 +56,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      TARGET_URL: https://ogenplay.com
+      TARGET_URL: ${{ inputs.target_url }}
+      EXPECTED_TEXT: ${{ inputs.expected_text }}
       TOTAL_VUS: ${{ inputs.total_vus }}
       TEST_DURATION: ${{ inputs.duration }}
       MIN_WAIT_SECONDS: ${{ inputs.min_wait_seconds }}

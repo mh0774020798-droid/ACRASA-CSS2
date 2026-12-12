@@ -59,7 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      TARGET_URL: https://ogenplay.com
+      TARGET_URL: ${{ vars.OGENPLAY_SCHEDULE_TARGET_URL || 'https://ogenplay.com' }}
+      EXPECTED_TEXT: ${{ vars.OGENPLAY_SCHEDULE_EXPECTED_TEXT || 'עוגן פליי' }}
       TOTAL_VUS: ${{ github.event_name == 'schedule' && vars.OGENPLAY_SCHEDULE_VUS || inputs.total_vus || '5' }}
       TEST_DURATION: ${{ github.event_name == 'schedule' && vars.OGENPLAY_SCHEDULE_DURATION || inputs.duration || '1m' }}
       MIN_WAIT_SECONDS: ${{ github.event_name == 'schedule' && vars.OGENPLAY_SCHEDULE_MIN_WAIT_SECONDS || inputs.min_wait_seconds || '1' }}

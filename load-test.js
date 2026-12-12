@@ -3,7 +3,7 @@ import { check, sleep } from 'k6';
 import exec from 'k6/execution';
 import { Counter, Gauge, Rate, Trend } from 'k6/metrics';
 
-// הבדיקה הרגילה מופעלת ידנית מ-GitHub Actions מול עוגן פליי.
+// הבדיקה הרגילה מופעלת ידנית מ-GitHub Actions מול האתר שהוגדר ב-TARGET_URL.
 const BASE_URL = (__ENV.TARGET_URL || 'https://ogenplay.com').replace(/\/+$/, '');
 function stripThousandSeparators(value) {
   return String(value).trim().replace(/[,   ]/g, '');
@@ -38,9 +38,9 @@ const TEST_SECONDS = durationMatch ? Number(durationMatch[1]) * (durationMatch[2
 if (TEST_SECONDS < 10 || TEST_SECONDS > 300) {
   throw new Error('⏱️ משך הבדיקה חייב להיות בין 10 שניות ל־5 דקות, למשל 1m.');
 }
-// localhost משמש אך ורק לבדיקות הקוד האוטומטיות.
-if (!/^https:\/\/ogenplay\.com$/.test(BASE_URL) && !/^http:\/\/127\.0\.0\.1:\d+$/.test(BASE_URL)) {
-  throw new Error('🎯 הגרסה הזו מותאמת לכתובת https://ogenplay.com.');
+// ולידציה של כתובת האתר: HTTPS לכל אתר ציבורי, HTTP רק עבור localhost שמשמש בבדיקות הקוד.
+if (!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(?::\d{1,5})?$/.test(BASE_URL) && !/^http:\/\/127\.0\.0\.1:\d+$/.test(BASE_URL)) {
+  throw new Error('🎯 כתובת לא תקינה. יש להזין HTTPS מלא, לדוגמה https://example.com (ללא נתיב וללא פרמטרים).');
 }
 const GLOBAL_VUS = Number(rawUsers);
 // חלוקה מדויקת: שלושת המחשבים הראשונים מקבלים משתמש נוסף כאשר יש שארית 3.
@@ -50,7 +50,8 @@ const RAMP_SECONDS = Math.max(2, Math.floor(TEST_SECONDS * 0.2));
 const HOLD_SECONDS = TEST_SECONDS - RAMP_SECONDS * 2;
 const P95_TARGET_MS = 3000;
 const ERROR_TARGET = 0.02;
-const EXPECTED_TEXT = 'עוגן פליי';
+// טקסט לאימות שהתקבלה אכן תוכן האתר (אופציונלי). אם לא הוגדר, מסתפקים ב־HTTP 200.
+const EXPECTED_TEXT = (__ENV.EXPECTED_TEXT || '').trim();
 
 const visits = new Counter('visits');
 const successfulVisits = new Counter('successful_visits');
@@ -93,14 +94,16 @@ export const options = {
     ],
   },
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(95)', 'p(99)'],
-  userAgent: 'OgenPlay-Site-Performance-Test/1.0 (k6)',
+  userAgent: 'Site-Performance-Test/1.0 (k6)',
   // הפניות אינן נעקבות כדי לא להעביר עומס לדומיין אחר או למדוד מסך התחברות.
   maxRedirects: 0,
   setupTimeout: '15s',
 };
 
 function hasSiteContent(response) {
-  return response.status === 200 && typeof response.body === 'string' && response.body.includes(EXPECTED_TEXT);
+  if (response.status !== 200) return false;
+  if (!EXPECTED_TEXT) return true;
+  return typeof response.body === 'string' && response.body.includes(EXPECTED_TEXT);
 }
 
 function responseMeaning(response) {
@@ -109,8 +112,8 @@ function responseMeaning(response) {
   if (response.status === 429) return '429: האתר מגביל את קצב הבקשות';
   if (response.status >= 500) return `${response.status}: שגיאה בשרת או בשרת מתווך`;
   if (response.status >= 300 && response.status < 400) return `${response.status}: התקבלה הפניה במקום עמוד האתר`;
-  if (response.status === 200 && !hasSiteContent(response)) return '200: התקבלה תשובה, אך תוכן עוגן פליי לא זוהה';
-  if (response.status === 200) return '200: עמוד עוגן פליי התקבל';
+  if (response.status === 200 && !hasSiteContent(response)) return `200: התקבלה תשובה, אך הטקסט "${EXPECTED_TEXT}" לא זוהה`;
+  if (response.status === 200) return '200: עמוד האתר התקבל';
   return `${response.status}: תגובה לא צפויה`;
 }
 
@@ -141,7 +144,7 @@ export default function () {
   const elapsedMs = Date.now() - startedAt;
   const success = check(response, {
     '✅ עמוד הבית החזיר HTTP 200': (r) => r.status === 200,
-    '📄 תוכן עוגן פליי זוהה': hasSiteContent,
+    [EXPECTED_TEXT ? `📄 הטקסט "${EXPECTED_TEXT}" זוהה בתגובה` : '📄 תוכן האתר התקבל']: hasSiteContent,
   });
 
   // כניסה אחת יכולה להיכשל בשתי בדיקות; סופרים אותה פעם אחת בלבד.
