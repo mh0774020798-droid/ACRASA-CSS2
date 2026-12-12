@@ -26,6 +26,15 @@ class DistributedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             control.make_plan("100000", "1", "3m")
 
+    def test_env_int_strips_separators(self):
+        # launch()/monitor() קוראים את הערכים ישירות מהסביבה; פסיק לא יפיל את הכנת המשתמשים.
+        for raw, expected in [("100,000", 100000), ("100 000", 100000), ("100 000", 100000), (" 19 ", 19), ("5", 5)]:
+            with patch.dict(os.environ, {"TOTAL_VUS": raw}):
+                self.assertEqual(control.env_int("TOTAL_VUS"), expected, msg=f"failed on {raw!r}")
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SHARD_INDEX", None)
+            self.assertEqual(control.env_int("SHARD_INDEX", "1"), 1)
+
     def test_thousand_separators_are_accepted(self):
         # המשתמש עשוי להעתיק "100,000" מה-README; הטופס לא יכול להיכשל בשל פסיק.
         for value in ["100,000", "100 000", "100 000", " 100000 ", "1,234"]:

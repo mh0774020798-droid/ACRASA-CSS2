@@ -29,6 +29,16 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def strip_separators(value):
+    # המשתמש עשוי להזין "100,000" או "100 000"; מנקים מפרידי אלפים לפני פענוח.
+    return str(value).strip().replace(",", "").replace(" ", "").replace(" ", "").replace(" ", "")
+
+
+def env_int(name, default=None):
+    raw = os.environ[name] if default is None else os.environ.get(name, default)
+    return int(strip_separators(raw))
+
+
 def positive_integer(value, maximum, label):
     text = str(value).strip().replace(",", "").replace(" ", "").replace(" ", "").replace(" ", "")
     if not text.isascii() or not text.isdigit() or not 1 <= int(text) <= maximum:
@@ -183,7 +193,7 @@ def monitor(port):
             code = 86
         metrics = {"exit_code": code, "resource_error": resource_error, "resource_valid": resource_error is None,
                    "peak_rss_mb": round(peak_rss / 1024 ** 2, 1), "peak_cpu_percent": round(peak_cpu * 100, 1),
-                   "shard_index": int(os.environ.get("SHARD_INDEX", "1"))}
+                   "shard_index": env_int("SHARD_INDEX", "1")}
         write_json("worker-metrics.json", metrics)
         Path("k6-exit-code.txt").write_text(str(code), encoding="utf-8")
 
@@ -196,9 +206,9 @@ def launch():
         port = selection.getsockname()[1]
     with Path("monitor.log").open("w", encoding="utf-8") as log:
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "monitor", "--port", str(port)], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-    total = int(os.environ["TOTAL_VUS"])
-    count = int(os.environ["SHARD_COUNT"])
-    index = int(os.environ["SHARD_INDEX"])
+    total = env_int("TOTAL_VUS")
+    count = env_int("SHARD_COUNT")
+    index = env_int("SHARD_INDEX")
     local = total // count + (index <= total % count)
     deadline = time.monotonic() + 240
     while time.monotonic() < deadline:
