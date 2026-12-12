@@ -5,7 +5,10 @@ import { Counter, Gauge, Rate, Trend } from 'k6/metrics';
 
 // הבדיקה הרגילה מופעלת ידנית מ-GitHub Actions מול עוגן פליי.
 const BASE_URL = (__ENV.TARGET_URL || 'https://ogenplay.com').replace(/\/+$/, '');
-const rawUsers = __ENV.TOTAL_VUS || '5';
+function stripThousandSeparators(value) {
+  return String(value).trim().replace(/[,   ]/g, '');
+}
+const rawUsers = stripThousandSeparators(__ENV.TOTAL_VUS || '5');
 const rawDuration = __ENV.TEST_DURATION || '1m';
 const rawMinWait = __ENV.MIN_WAIT_SECONDS || '1';
 const rawMaxWait = __ENV.MAX_WAIT_SECONDS || '3';
@@ -20,10 +23,10 @@ if (MIN_WAIT_SECONDS < 1 || MAX_WAIT_SECONDS > 30 || MAX_WAIT_SECONDS < MIN_WAIT
 const DISTRIBUTED = __ENV.DISTRIBUTED === '1';
 const MAX_USERS = DISTRIBUTED ? 100000 : 100;
 if (!/^\d+$/.test(rawUsers) || Number(rawUsers) < 1 || Number(rawUsers) > MAX_USERS) {
-  throw new Error(`👥 יש לבחור מספר שלם בין 1 ל־${MAX_USERS}. מעל 100 משתמשים יש לבחור את הבדיקה המבוזרת.`);
+  throw new Error(`👥 יש לבחור מספר שלם בין 1 ל־${MAX_USERS} (אפשר גם עם פסיקים, למשל ${MAX_USERS.toLocaleString('en-US')}). מעל 100 משתמשים יש לבחור את הבדיקה המבוזרת.`);
 }
-const rawShards = __ENV.SHARD_COUNT || '1';
-const rawIndex = __ENV.SHARD_INDEX || '1';
+const rawShards = stripThousandSeparators(__ENV.SHARD_COUNT || '1');
+const rawIndex = stripThousandSeparators(__ENV.SHARD_INDEX || '1');
 if (!/^\d+$/.test(rawShards) || !/^\d+$/.test(rawIndex)) throw new Error('🧩 מספר מחשבים ומספר מחשב חייבים להיות מספרים שלמים.');
 const SHARD_COUNT = Number(rawShards);
 const SHARD_INDEX = Number(rawIndex);

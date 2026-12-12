@@ -30,9 +30,10 @@ def read_json(path):
 
 
 def positive_integer(value, maximum, label):
-    if not str(value).isascii() or not str(value).isdigit() or not 1 <= int(value) <= maximum:
-        raise ValueError(f"{label}: יש לבחור מספר שלם בין 1 ל־{maximum}")
-    return int(value)
+    text = str(value).strip().replace(",", "").replace(" ", "").replace(" ", "").replace(" ", "")
+    if not text.isascii() or not text.isdigit() or not 1 <= int(text) <= maximum:
+        raise ValueError(f"{label}: יש לבחור מספר שלם בין 1 ל־{maximum} (אפשר גם עם פסיקים, למשל {maximum:,})")
+    return int(text)
 
 
 def make_plan(total, shards, duration):

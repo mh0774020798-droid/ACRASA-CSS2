@@ -26,6 +26,13 @@ class DistributedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             control.make_plan("100000", "1", "3m")
 
+    def test_thousand_separators_are_accepted(self):
+        # המשתמש עשוי להעתיק "100,000" מה-README; הטופס לא יכול להיכשל בשל פסיק.
+        for value in ["100,000", "100 000", "100 000", " 100000 ", "1,234"]:
+            expected = 100000 if "100" in value and "000" in value else 1234
+            plan = control.make_plan(value, "19", "3m")
+            self.assertEqual(plan["total_vus"], expected, msg=f"failed on {value!r}")
+
     def test_shared_peak_and_weighted_average(self):
         plan = control.make_plan("5", "2", "1m")
         first, second = entry(1, 3), entry(2, 2, 1500, 2500)
