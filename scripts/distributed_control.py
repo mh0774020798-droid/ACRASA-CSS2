@@ -52,8 +52,8 @@ def make_plan(total, shards, duration):
     if shards > total:
         raise ValueError("🧩 מספר מחשבי הבדיקה גדול ממספר המשתמשים")
     # 10s is used only by the localhost integration suite; the UI exposes minutes.
-    if duration not in ("10s", "1m", "3m", "5m"):
-        raise ValueError("⏱️ יש לבחור 1m, 3m או 5m")
+    if duration not in ("10s", "1m", "3m", "5m", "10m"):
+        raise ValueError("⏱️ יש לבחור 1m, 3m, 5m או 10m")
     allocations = [total // shards + (index < total % shards) for index in range(shards)]
     if max(allocations) > 10000:
         raise ValueError("🧩 נדרשים יותר מחשבי בדיקה: לכל מחשב מותר יעד של עד 10,000 משתמשים")

@@ -35,8 +35,8 @@ if (SHARD_COUNT < 1 || SHARD_COUNT > 19 || SHARD_COUNT > Number(rawUsers) || SHA
 }
 const durationMatch = /^(\d+)(s|m)$/.exec(rawDuration);
 const TEST_SECONDS = durationMatch ? Number(durationMatch[1]) * (durationMatch[2] === 'm' ? 60 : 1) : 0;
-if (TEST_SECONDS < 10 || TEST_SECONDS > 300) {
-  throw new Error('⏱️ משך הבדיקה חייב להיות בין 10 שניות ל־5 דקות, למשל 1m.');
+if (TEST_SECONDS < 10 || TEST_SECONDS > 600) {
+  throw new Error('⏱️ משך הבדיקה חייב להיות בין 10 שניות ל־10 דקות, למשל 1m.');
 }
 // ולידציה של כתובת האתר: HTTPS לכל אתר ציבורי, HTTP רק עבור localhost שמשמש בבדיקות הקוד.
 if (!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(?::\d{1,5})?$/.test(BASE_URL) && !/^http:\/\/127\.0\.0\.1:\d+$/.test(BASE_URL)) {
@@ -46,7 +46,8 @@ const GLOBAL_VUS = Number(rawUsers);
 // חלוקה מדויקת: שלושת המחשבים הראשונים מקבלים משתמש נוסף כאשר יש שארית 3.
 const TOTAL_VUS = Math.floor(GLOBAL_VUS / SHARD_COUNT) + (SHARD_INDEX <= GLOBAL_VUS % SHARD_COUNT ? 1 : 0);
 if (DISTRIBUTED && TOTAL_VUS > 10000) throw new Error('🧩 יותר מדי משתמשים למחשב אחד. הגדילו את מספר מחשבי הבדיקה.');
-const RAMP_SECONDS = Math.max(2, Math.floor(TEST_SECONDS * 0.2));
+// פרופיל חזק: 10% עלייה, 80% זמן על השיא, 10% ירידה. יותר זמן ברצף בעומס האמיתי.
+const RAMP_SECONDS = Math.max(2, Math.floor(TEST_SECONDS * 0.1));
 const HOLD_SECONDS = TEST_SECONDS - RAMP_SECONDS * 2;
 const P95_TARGET_MS = 3000;
 const ERROR_TARGET = 0.02;

@@ -42,6 +42,7 @@ on:
           - '1m'
           - '3m'
           - '5m'
+          - '10m'
 
 permissions:
   contents: read

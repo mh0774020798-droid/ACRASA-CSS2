@@ -36,7 +36,7 @@ test('ברירת מחדל: 5 משתמשים, דקה אחת, בלי חלוקה ל
   const { api } = load();
   const scenario = api.options.scenarios.site_visits;
   assert.equal(scenario.startVUs, 1);
-  assert.deepEqual(Array.from(scenario.stages, (stage) => [stage.duration, stage.target]), [['12s', 5], ['36s', 5], ['12s', 0]]);
+  assert.deepEqual(Array.from(scenario.stages, (stage) => [stage.duration, stage.target]), [['6s', 5], ['48s', 5], ['6s', 0]]);
   assert.equal(api.options.maxRedirects, 0);
   const defaultPacing = load();
   defaultPacing.api.iterate();
@@ -45,7 +45,7 @@ test('ברירת מחדל: 5 משתמשים, דקה אחת, בלי חלוקה ל
 
 test('קלט שגוי נעצר לפני פנייה לאתר', () => {
   for (const total of ['0', '-1', '101', '5abc', '1.5', '$(id)']) assert.throws(() => load({ TOTAL_VUS: total }), /👥/);
-  for (const duration of ['0s', '9s', '6m', 'one minute']) assert.throws(() => load({ TEST_DURATION: duration }), /⏱️/);
+  for (const duration of ['0s', '9s', '11m', 'one minute']) assert.throws(() => load({ TEST_DURATION: duration }), /⏱️/);
   for (const bad of ['http://example.com', 'https://example.com/path', 'https://example.com?q=1', 'ftp://example.com', 'not-a-url', 'https://localhost']) {
     assert.throws(() => load({ TARGET_URL: bad }), /🎯/, `should reject ${bad}`);
   }

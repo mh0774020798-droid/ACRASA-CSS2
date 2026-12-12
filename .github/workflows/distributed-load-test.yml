@@ -28,7 +28,7 @@ on:
         required: true
         default: '3m'
         type: choice
-        options: ['1m', '3m', '5m']
+        options: ['1m', '3m', '5m', '10m']
       min_wait_seconds:
         description: '⏳ המתנה מינימלית בין בקשות של כל משתמש (1–30 שניות)'
         required: true
