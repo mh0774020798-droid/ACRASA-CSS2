@@ -52,7 +52,7 @@ class PauseIntegrationTests(unittest.TestCase):
                 folder = Path(temporary) / str(index)
                 folder.mkdir()
                 folders.append(folder)
-                env = {**os.environ, "TARGET_URL": f"http://127.0.0.1:{server.server_port}", "TOTAL_VUS": "2", "SHARD_COUNT": "2", "SHARD_INDEX": str(index), "DISTRIBUTED": "1", "TEST_DURATION": "10s", "GITHUB_RUN_ID": "local", "GITHUB_RUN_ATTEMPT": "1", "K6_NO_USAGE_REPORT": "true"}
+                env = {**os.environ, "TARGET_URL": f"http://127.0.0.1:{server.server_port}", "TOTAL_VUS": "2", "SHARD_COUNT": "2", "SHARD_INDEX": str(index), "SHARD_VUS": "1", "DISTRIBUTED": "1", "TEST_DURATION": "10s", "GITHUB_RUN_ID": "local", "GITHUB_RUN_ATTEMPT": "1", "K6_NO_USAGE_REPORT": "true"}
                 environments.append(env)
                 prepared = subprocess.run([sys.executable, script, "launch"], cwd=folder, env=env, capture_output=True, text=True, timeout=30)
                 self.assertEqual(prepared.returncode, 0, prepared.stdout + prepared.stderr + (folder / "k6.log").read_text())
