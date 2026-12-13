@@ -26,6 +26,36 @@ class DistributedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             control.make_plan("100000", "1", "3m")
 
+    def test_auto_shard_count_picks_minimum_needed(self):
+        # auto_shard_count מעגל כלפי מעלה ל-MAX_VUS_PER_SHARD, ונחסם ב-AUTO_SHARD_CEILING.
+        self.assertEqual(control.auto_shard_count(1), 1)
+        self.assertEqual(control.auto_shard_count(9999), 1)
+        self.assertEqual(control.auto_shard_count(10000), 1)
+        self.assertEqual(control.auto_shard_count(10001), 2)
+        self.assertEqual(control.auto_shard_count(50000), 5)
+        self.assertEqual(control.auto_shard_count(100000), 10)
+        # auto נשאר בטוח מתחת לתקרת המקביליות של GitHub Free.
+        self.assertEqual(control.auto_shard_count(10**9), control.AUTO_SHARD_CEILING)
+
+    def test_manual_shard_count_can_exceed_auto_ceiling(self):
+        # המשתמש רשאי לדרוש במפורש יותר מ-AUTO_SHARD_CEILING.
+        plan = control.make_plan("100000", "40", "3m")
+        self.assertEqual(plan["shard_count"], 40)
+        self.assertEqual(sum(row["vus"] for row in plan["matrix"]["include"]), 100000)
+        # רק רשת ביטחון מול הקלדה שגויה.
+        with self.assertRaises(ValueError):
+            control.make_plan("100000", str(control.MAX_SHARDS + 1), "3m")
+
+    def test_auto_shard_count_through_make_plan(self):
+        # הערך "auto" (וריאציות שונות) בוחר מספר מחשבים לבד.
+        for aliases in ["auto", "AUTO", " auto ", "automatic", "אוטומטי", ""]:
+            plan = control.make_plan("30000", aliases, "1m")
+            self.assertEqual(plan["shard_count"], 3, msg=f"failed on {aliases!r}")
+            self.assertEqual(sum(row["vus"] for row in plan["matrix"]["include"]), 30000)
+        # 100,000 משתמשים → 10 מחשבים (10,000 כל אחד).
+        plan = control.make_plan("100000", "auto", "3m")
+        self.assertEqual(plan["shard_count"], 10)
+
     def test_env_int_strips_separators(self):
         # launch()/monitor() קוראים את הערכים ישירות מהסביבה; פסיק לא יפיל את הכנת המשתמשים.
         for raw, expected in [("100,000", 100000), ("100 000", 100000), ("100 000", 100000), (" 19 ", 19), ("5", 5)]:

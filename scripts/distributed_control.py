@@ -17,6 +17,21 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
 
+# GitHub מגביל מקבילות ל-20 ג'ובים בחשבון חינם ול-40 ב-Pro/Team; מעל זה ג'ובים מחכים
+# בתור, כך שאם המשתמש מבקש יותר, הבדיקה המסונכרנת עלולה לא לעלות יחד. המקסימום
+# הקשיח כאן (256) הוא רק רשת ביטחון מול הקלדה שגויה כמו "99999". auto_shard_count
+# שומר את עצמו בטוח (עד 19) כדי לרוץ בלי תור ב-GitHub Free.
+MAX_SHARDS = 256
+AUTO_SHARD_CEILING = 19
+MAX_VUS_PER_SHARD = 10000
+
+
+def auto_shard_count(total_vus):
+    """בוחר את מספר המחשבים הקטן ביותר שמסוגל להחזיק את מספר המשתמשים."""
+    if total_vus <= 0:
+        return 1
+    return min(AUTO_SHARD_CEILING, max(1, math.ceil(total_vus / MAX_VUS_PER_SHARD)))
+
 
 def write_json(path, data):
     destination = Path(path)
@@ -48,15 +63,27 @@ def positive_integer(value, maximum, label):
 
 def make_plan(total, shards, duration):
     total = positive_integer(total, 100000, "👥 משתמשים")
-    shards = positive_integer(shards, 19, "🧩 מחשבי בדיקה")
+    # "auto" או ריק → התוכנית בוחרת לבד את המינימום הדרוש כדי להחזיק את העומס.
+    shards_text = str(shards).strip().lower()
+    if shards_text in ("", "auto", "automatic", "אוטומטי"):
+        shards = auto_shard_count(total)
+    else:
+        shards = positive_integer(shards, MAX_SHARDS, "🧩 מחשבי בדיקה")
+        if shards > AUTO_SHARD_CEILING:
+            # אזהרה בלבד — המשתמש ביקש במפורש יותר. בחשבון GitHub Free המקביליות
+            # מוגבלת ל-20 ג'ובים, אז ג'ובים נוספים יחכו בתור והבדיקה עלולה לא
+            # לעלות מסונכרנת.
+            print(f"⚠️ ביקשת {shards} מחשבי בדיקה — מעל התקרה הבטוחה של {AUTO_SHARD_CEILING}. "
+                  f"ב-GitHub Free עד 20 ג'ובים במקביל; ב-Pro/Team עד 40. "
+                  f"מחשבים נוספים יחכו בתור ועלולים למנוע סנכרון.", flush=True)
     if shards > total:
         raise ValueError("🧩 מספר מחשבי הבדיקה גדול ממספר המשתמשים")
     # 10s is used only by the localhost integration suite; the UI exposes minutes.
     if duration not in ("10s", "1m", "3m", "5m", "10m"):
         raise ValueError("⏱️ יש לבחור 1m, 3m, 5m או 10m")
     allocations = [total // shards + (index < total % shards) for index in range(shards)]
-    if max(allocations) > 10000:
-        raise ValueError("🧩 נדרשים יותר מחשבי בדיקה: לכל מחשב מותר יעד של עד 10,000 משתמשים")
+    if max(allocations) > MAX_VUS_PER_SHARD:
+        raise ValueError(f"🧩 נדרשים יותר מחשבי בדיקה: לכל מחשב מותר יעד של עד {MAX_VUS_PER_SHARD:,} משתמשים")
     return {"total_vus": total, "shard_count": shards, "duration": duration,
             "matrix": {"include": [{"index": index + 1, "vus": users} for index, users in enumerate(allocations)]},
             "run_id": os.environ.get("GITHUB_RUN_ID", "local"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "1")}

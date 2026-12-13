@@ -19,9 +19,9 @@ on:
         default: '100'
         type: string
       shard_count:
-        description: '🧩 מחשבי בדיקה (1–19; ל־100,000 בחרו 19)'
+        description: '🧩 מחשבי בדיקה: "auto" (אוטומטי לפי מספר המשתמשים), או מספר. עד 19 בטוח בחשבון חינם; מעל 19 ייתכן תור'
         required: true
-        default: '1'
+        default: 'auto'
         type: string
       duration:
         description: '⏱️ משך המדידה, בנוסף להכנת כל המחשבים'
