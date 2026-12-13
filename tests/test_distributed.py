@@ -51,6 +51,19 @@ class DistributedTests(unittest.TestCase):
         self.assertIn("p95 הגבוה", " ".join(label for label, _ in report["rows"]))
         self.assertEqual(len(report["workers"]), 2)
 
+    def test_report_shows_the_tested_site_and_its_settings(self):
+        plan = control.make_plan("5", "2", "1m")
+        entries = [entry(1, 3), entry(2, 2)]
+        for data, _ in entries:
+            data["site_test"].update({"target_url": "https://example.com/", "min_wait_seconds": 10, "max_wait_seconds": 20, "run_full_duration": True})
+        report = aggregate.aggregate(plan, entries)
+        self.assertEqual(report["target"], "https://example.com/")
+        notes = " ".join(report["notes"])
+        self.assertIn("10–20", notes)
+        self.assertIn("מצב רצוף", notes)
+        entries[1][0]["site_test"]["target_url"] = "https://other.example/"
+        self.assertFalse(aggregate.aggregate(plan, entries)["passed"])
+
     def test_p95s_are_never_averaged(self):
         first, second = entry(1, 3), entry(2, 2)
         second[0]["metrics"]["visit_duration"]["values"]["p(95)"] = 4000
