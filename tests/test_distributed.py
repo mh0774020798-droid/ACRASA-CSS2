@@ -29,24 +29,21 @@ class DistributedTests(unittest.TestCase):
             control.make_plan("100000", "1", "3m")
 
     def test_auto_shard_count_picks_minimum_needed(self):
-        # auto_shard_count מעגל כלפי מעלה ל-MAX_VUS_PER_SHARD, ונחסם ב-AUTO_SHARD_CEILING.
+        # auto_shard_count מעגל כלפי מעלה ל-MAX_VUS_PER_SHARD, ונחסם ב-MAX_SHARDS.
         self.assertEqual(control.auto_shard_count(1), 1)
         self.assertEqual(control.auto_shard_count(9999), 1)
         self.assertEqual(control.auto_shard_count(10000), 1)
         self.assertEqual(control.auto_shard_count(10001), 2)
         self.assertEqual(control.auto_shard_count(50000), 5)
         self.assertEqual(control.auto_shard_count(100000), 10)
-        # auto נשאר בטוח מתחת לתקרת המקביליות של GitHub Free.
-        self.assertEqual(control.auto_shard_count(10**9), control.AUTO_SHARD_CEILING)
+        # מספר המשתמשים גבוה מהקיבולת של 19 מחשבים — לא מוסיפים מעבר ל-MAX_SHARDS.
+        self.assertEqual(control.auto_shard_count(10**9), 19)
 
-    def test_manual_shard_count_can_exceed_auto_ceiling(self):
-        # המשתמש רשאי לדרוש במפורש יותר מ-AUTO_SHARD_CEILING.
-        plan = control.make_plan("100000", "40", "3m")
-        self.assertEqual(plan["shard_count"], 40)
-        self.assertEqual(sum(row["vus"] for row in plan["matrix"]["include"]), 100000)
-        # רק רשת ביטחון מול הקלדה שגויה.
-        with self.assertRaises(ValueError):
-            control.make_plan("100000", str(control.MAX_SHARDS + 1), "3m")
+    def test_shard_count_hard_cap_blocks_values_above_19(self):
+        # ב-GitHub Free יש רק 20 ג'ובים במקביל, אז 20+ מחשבים לא יעלו מסונכרנים.
+        for too_many in ["20", "30", "100"]:
+            with self.assertRaises(ValueError):
+                control.make_plan("100000", too_many, "3m")
 
     def test_auto_shard_count_through_make_plan(self):
         # הערך "auto" (וריאציות שונות) בוחר מספר מחשבים לבד.

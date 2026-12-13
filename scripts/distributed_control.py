@@ -19,12 +19,9 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 API_ATTEMPTS = 4
 
-# GitHub מגביל מקבילות ל-20 ג'ובים בחשבון חינם ול-40 ב-Pro/Team; מעל זה ג'ובים מחכים
-# בתור, כך שאם המשתמש מבקש יותר, הבדיקה המסונכרנת עלולה לא לעלות יחד. המקסימום
-# הקשיח כאן (256) הוא רק רשת ביטחון מול הקלדה שגויה כמו "99999". auto_shard_count
-# שומר את עצמו בטוח (עד 19) כדי לרוץ בלי תור ב-GitHub Free.
-MAX_SHARDS = 256
-AUTO_SHARD_CEILING = 19
+# GitHub מגביל מקבילות ל-20 ג'ובים בחשבון חינם, ואחד תפוס לתכנון, אז 19 הוא התקרה
+# האמיתית. מעל זה מחשבים מחכים בתור והמתאם פג בלי להשתחרר. כל מחשב סופג עד 10,000.
+MAX_SHARDS = 19
 MAX_VUS_PER_SHARD = 10000
 
 
@@ -32,7 +29,7 @@ def auto_shard_count(total_vus):
     """בוחר את מספר המחשבים הקטן ביותר שמסוגל להחזיק את מספר המשתמשים."""
     if total_vus <= 0:
         return 1
-    return min(AUTO_SHARD_CEILING, max(1, math.ceil(total_vus / MAX_VUS_PER_SHARD)))
+    return min(MAX_SHARDS, max(1, math.ceil(total_vus / MAX_VUS_PER_SHARD)))
 
 
 def write_json(path, data):
@@ -71,13 +68,6 @@ def make_plan(total, shards, duration):
         shards = auto_shard_count(total)
     else:
         shards = positive_integer(shards, MAX_SHARDS, "🧩 מחשבי בדיקה")
-        if shards > AUTO_SHARD_CEILING:
-            # אזהרה בלבד — המשתמש ביקש במפורש יותר. בחשבון GitHub Free המקביליות
-            # מוגבלת ל-20 ג'ובים, אז ג'ובים נוספים יחכו בתור והבדיקה עלולה לא
-            # לעלות מסונכרנת.
-            print(f"⚠️ ביקשת {shards} מחשבי בדיקה — מעל התקרה הבטוחה של {AUTO_SHARD_CEILING}. "
-                  f"ב-GitHub Free עד 20 ג'ובים במקביל; ב-Pro/Team עד 40. "
-                  f"מחשבים נוספים יחכו בתור ועלולים למנוע סנכרון.", flush=True)
     if shards > total:
         raise ValueError("🧩 מספר מחשבי הבדיקה גדול ממספר המשתמשים")
     # 10s is used only by the localhost integration suite; the UI exposes minutes.

@@ -19,7 +19,7 @@ on:
         default: '100'
         type: string
       shard_count:
-        description: '🧩 מחשבי בדיקה: "auto" (אוטומטי לפי מספר המשתמשים), או מספר. עד 19 בטוח בחשבון חינם; מעל 19 ייתכן תור'
+        description: '🧩 מחשבי בדיקה (1–19, או "auto" לבחירה אוטומטית לפי מספר המשתמשים)'
         required: true
         default: 'auto'
         type: string
