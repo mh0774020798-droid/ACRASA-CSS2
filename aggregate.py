@@ -22,6 +22,8 @@ def aggregate(plan, entries):
     rows_by_worker = []
     reasons = []
     categories = {name: 0 for name in ("blocked_403", "limited_429", "server_errors", "network_errors", "unexpected_responses")}
+    targets_seen = set()
+    settings = {}
     for data, metrics in entries:
         metadata = data.get("site_test", {})
         index = metadata.get("shard_index")
@@ -30,6 +32,9 @@ def aggregate(plan, entries):
             reasons.append("אחד הדוחות שייך למחשב לא צפוי או כפול")
             continue
         seen.add(index)
+        if metadata.get("target_url"):
+            targets_seen.add(metadata["target_url"])
+        settings = settings or metadata
         count = summarize.metric_number(data, "visits")
         good = summarize.metric_number(data, "successful_visits")
         bad = summarize.metric_number(data, "failed_visits")
@@ -80,6 +85,9 @@ def aggregate(plan, entries):
             summarize.percentage(bad / count if count and bad is not None else None),
             "✅ עבר" if local_report["passed"] and local_ok else "⚠️ לבדוק",
         ])
+    if len(targets_seen) > 1:
+        valid = False
+        reasons.append("מחשבי הבדיקה דיווחו על כתובות יעד שונות")
     missing = sorted(set(expected) - seen)
     if missing:
         valid = False
@@ -92,7 +100,8 @@ def aggregate(plan, entries):
     passed = valid and all_passed
     title = "✅ היעד המקבילי אומת וכל מחשבי הבדיקה עמדו ביעדים" if passed else "⚠️ הבדיקה לא עמדה בכל היעדים" if valid else "🛑 אין די נתונים לאימות הבדיקה המלאה"
     explanation = "הכמות המבוקשת נצפתה בחלונות שיא חופפים. לכל מחשב חושבו יעדי המהירות והשגיאות בנפרד." if valid else "מספר המשתמשים המבוקש הוא יעד בלבד. דוח חלקי או ריצה שאינה מסונכרנת אינם מוכיחים שהאתר נבדק מול הכמות הזו."
-    blank = {"metrics": {name: {"values": {"count": value}} for name, value in categories.items()}}
+    shared = {name: settings.get(name) for name in ("min_wait_seconds", "max_wait_seconds", "run_full_duration")}
+    blank = {"site_test": shared, "metrics": {name: {"values": {"count": value}} for name, value in categories.items()}}
     base = summarize.make_report(blank)
     rate = failed / total if total else None
     worst_p95 = max(p95s) if p95s else None
@@ -122,7 +131,7 @@ def aggregate(plan, entries):
     ] + base["notes"]
     if reasons:
         notes = ["⚠️ " + reason for reason in dict.fromkeys(reasons)] + notes
-    return {"title": title, "tone": "success" if passed else "warning", "explanation": explanation, "target": "https://ogenplay.com/",
+    return {"title": title, "tone": "success" if passed else "warning", "explanation": explanation, "target": ", ".join(sorted(targets_seen)) or "לא נשמרה כתובת בדוח",
             "rows": rows, "errors": base["errors"], "targets": [("אימות הכמות בחלונות שיא חופפים", "✅ הושג" if peak_confirmed else "❌ לא אומת"),
                 ("בכל מחשב: p95 נמוך מ־3 שניות ופחות מ־2% תקלות", "✅ הושג" if all_passed and not missing else "❌ לא הושג")],
             "notes": notes, "passed": passed, "workers": sorted(rows_by_worker, key=lambda row: int(row[0]))}
