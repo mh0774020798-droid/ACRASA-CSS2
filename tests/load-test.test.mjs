@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = fs.readFileSync(path.join(project, 'load-test.js'), 'utf8')
-  .replace(/^import .*;\n/gm, '')
+  .replace(/^import .*;\r?\n/gm, '')
   .replace('export default function ()', 'function iterate()')
   .replace(/^export /gm, '');
 

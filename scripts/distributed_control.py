@@ -169,7 +169,7 @@ def monitor(port):
                     peak_cpu = max(peak_cpu, cpu)
                     hot_samples = hot_samples + 1 if cpu > 0.80 else 0
                 if rss > total * 0.85 or available < total * 0.05:
-                    resource_error = "🧠 למחשב הבדיקה אין מספיק זיכרון; המדידה נעצרה כדי לא לייחס תקלה זו לפורום"
+                    resource_error = "🧠 למחשב הבדיקה אין מספיק זיכרון; המדידה נעצרה כדי לא לייחס תקלה זו לאתר"
                 elif hot_samples >= 3:
                     resource_error = "⚙️ מחשב הבדיקה הגיע לעומס CPU גבוה במספר דגימות; תוצאת המהירות אינה מאומתת"
                 elif now > deadline:
