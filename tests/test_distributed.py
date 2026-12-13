@@ -1,7 +1,9 @@
 import io
 import os
+import sys
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest.mock import patch
 
 import aggregate
@@ -54,6 +56,26 @@ class DistributedTests(unittest.TestCase):
         # 100,000 משתמשים → 10 מחשבים (10,000 כל אחד).
         plan = control.make_plan("100000", "auto", "3m")
         self.assertEqual(plan["shard_count"], 10)
+
+    def test_plan_writes_resolved_shard_count_to_github_output(self):
+        # הבאג: המחשבים ראו "auto" מהסביבה של ה-workflow וניסו לפענח כמספר.
+        # התיקון: שלב התכנון כותב את הערך המחושב ל-GITHUB_OUTPUT, וה-workflow
+        # דוחף אותו ל-SHARD_COUNT של המחשבים.
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as workdir:
+            output_path = Path(workdir) / "output.txt"
+            env = {**os.environ, "TOTAL_VUS": "50000", "SHARD_COUNT": "auto",
+                   "TEST_DURATION": "1m", "GITHUB_OUTPUT": str(output_path),
+                   "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1",
+                   "PYTHONIOENCODING": "utf-8"}
+            script = str(Path(control.__file__).resolve())
+            result = subprocess.run([sys.executable, script, "plan", "--plan", str(Path(workdir) / "plan.json")],
+                                    env=env, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            contents = output_path.read_text(encoding="utf-8")
+            self.assertIn("shard_count=5", contents)
+            self.assertIn("matrix=", contents)
 
     def test_env_int_strips_separators(self):
         # launch()/monitor() קוראים את הערכים ישירות מהסביבה; פסיק לא יפיל את הכנת המשתמשים.

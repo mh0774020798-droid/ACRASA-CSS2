@@ -83,6 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      shard_count: ${{ steps.plan.outputs.shard_count }}
     steps:
       - name: '🔐 אישור מפורש לפני הכנת עומס'
         env:
@@ -111,6 +112,10 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       SHARD_INDEX: ${{ matrix.index }}
+      SHARD_VUS: ${{ matrix.vus }}
+      # משתני שלב התכנון עוקפים את ההגדרה הכוללת של workflow: כאן SHARD_COUNT
+      # הוא המספר שחושב, לא "auto" מהקלט.
+      SHARD_COUNT: ${{ needs.plan.outputs.shard_count }}
     steps:
       - uses: actions/checkout@v4
       - name: '🔧 הכנת כלי המדידה'

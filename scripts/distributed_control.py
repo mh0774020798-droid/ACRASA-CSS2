@@ -235,10 +235,10 @@ def launch():
         port = selection.getsockname()[1]
     with Path("monitor.log").open("w", encoding="utf-8") as log:
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "monitor", "--port", str(port)], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-    total = env_int("TOTAL_VUS")
-    count = env_int("SHARD_COUNT")
+    # SHARD_VUS הוא היעד המדויק שחושב בשלב התכנון (עוקף את המילה "auto"
+    # ש-SHARD_COUNT עשוי להכיל מתוך הסביבה של ה-workflow).
     index = env_int("SHARD_INDEX")
-    local = total // count + (index <= total % count)
+    local = env_int("SHARD_VUS")
     deadline = time.monotonic() + 240
     while time.monotonic() < deadline:
         if Path("worker-metrics.json").exists():
@@ -253,7 +253,7 @@ def launch():
                     raise ValueError("🧠 אין די זיכרון להכנת המשתמשים במחשב הזה")
                 write_json("ready.json", {"index": index, "vus": local, "initialized": status["vus-max"], "rss_mb": round(rss / 1024 ** 2, 1),
                                           "run_id": os.environ.get("GITHUB_RUN_ID", "local"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "1")})
-                print(f"✅ מחשב {index}/{count} הכין {local:,} משתמשים ועוצר בהמתנה ליתר המחשבים", flush=True)
+                print(f"✅ מחשב {index} הכין {local:,} משתמשים ועוצר בהמתנה ליתר המחשבים", flush=True)
                 return
         except (urllib.error.URLError, KeyError, FileNotFoundError):
             pass
@@ -356,6 +356,9 @@ def main():
             if os.environ.get("GITHUB_OUTPUT"):
                 with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
                     output.write("matrix=" + json.dumps(plan["matrix"]) + "\n")
+                    # הערך המדויק של shard_count, שהשלב הזה חישב מ-"auto" אם צריך,
+                    # כדי שהמחשבים עצמם לא ינסו לפענח "auto" מהסביבה.
+                    output.write(f"shard_count={plan['shard_count']}\n")
             print(f"🎯 יעד כולל: {plan['total_vus']:,} משתמשים; מחשבי בדיקה: {plan['shard_count']}")
         elif args.command == "monitor":
             monitor(args.port)
