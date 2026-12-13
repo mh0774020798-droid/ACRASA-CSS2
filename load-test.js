@@ -144,6 +144,12 @@ export function setup() {
   console.log('🧭 בודק תחילה שהאתר זמין ושלא מתקבל דף חסימה...');
   const response = http.get(`${BASE_URL}/`, { timeout: '10s', tags: { name: 'preflight', phase: 'preflight' } });
   if (!hasSiteContent(response)) {
+    // במצב "רצוף" המשתמש כבר יודע שהאתר עשוי להיחסם או לקרוס; תקלת בדיקה
+    // מקדימה לא תעצור את הבדיקה — נמשיך ונמדוד גם את הכשל.
+    if (RUN_FULL_DURATION) {
+      console.warn(`⚠️ הבדיקה המקדימה לא עברה (${responseMeaning(response)}), אך מצב "רצוף" פעיל — ממשיכים בכל זאת.`);
+      return;
+    }
     exec.test.abort(`🛑 הבדיקה לא התחילה: ${responseMeaning(response)}. פרטים נוספים בלוגים.`);
     return;
   }

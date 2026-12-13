@@ -112,6 +112,15 @@ test('403 ועמוד חסימה עם קוד 200 עוצרים את הבדיקה �
   assert.throws(() => load({ EXPECTED_TEXT: 'עוגן פליי' }, { body: 'Just a moment...' }).api.setup(), /לא זוהה/);
 });
 
+test('במצב רצוף הבדיקה המקדימה לא עוצרת גם כשהאתר חסום או לא עונה', () => {
+  // כשהאתר כבר קורס/חוסם תחת עומס, הבדיקה המקדימה לא אמורה להפיל את המחשב.
+  for (const bad of [{ status: 0, body: '' }, { status: 403, body: '' }, { status: 503, body: '' }]) {
+    const fixture = load({ RUN_FULL_DURATION: '1' }, bad);
+    assert.doesNotThrow(() => fixture.api.setup());
+    assert.ok(fixture.messages.some((m) => m.includes('ממשיכים בכל זאת')));
+  }
+});
+
 test('כל כניסה נכשלת נספרת פעם אחת, עם סיבה אחת', () => {
   const cases = [
     [{ status: 0, body: '' }, 'network_errors'],
