@@ -40,7 +40,8 @@ test('ברירת מחדל: 5 משתמשים, דקה אחת, בלי חלוקה ל
   assert.equal(api.options.maxRedirects, 0);
   const defaultPacing = load();
   defaultPacing.api.iterate();
-  assert.ok(defaultPacing.waits[0] >= 1 && defaultPacing.waits[0] <= 3);
+  const total = defaultPacing.waits.reduce((a, b) => a + b, 0);
+  assert.ok(total >= 1 && total <= 3);
 });
 
 test('קלט שגוי נעצר לפני פנייה לאתר', () => {
@@ -88,7 +89,9 @@ test('100,000 משתמשים מתחלקים בדיוק בין 19 מחשבים', 
 test('אפשר לשנות את תדירות הבקשות לכל משתמש', () => {
   const fixture = load({ MIN_WAIT_SECONDS: '2.5', MAX_WAIT_SECONDS: '4.5' });
   fixture.api.iterate();
-  assert.ok(fixture.waits[0] >= 2.5 && fixture.waits[0] <= 4.5);
+  const total = fixture.waits.reduce((a, b) => a + b, 0);
+  assert.ok(total >= 2.5 && total <= 4.5);
+  assert.ok(fixture.waits.every((seconds) => seconds <= 1));
 });
 
 test('בדיקת הזמינות אינה נספרת ככניסת עומס', () => {

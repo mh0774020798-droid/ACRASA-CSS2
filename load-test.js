@@ -173,14 +173,7 @@ export default function () {
 
   // משתמש אחד מדפיס דוגמאות בלבד; הסיכום כולל את כל המשתמשים והבקשות.
   if (__VU === 1) {
-    sampledVus.add(exec.instance.vusActive);
-    if (exec.instance.vusActive === TOTAL_VUS) {
-      if (!peakWasObserved) {
-        peakWasObserved = true;
-        peakStartedAt.add(Date.now());
-      }
-      peakEndedAt.add(Date.now());
-    }
+    samplePeak();
     const elapsed = exec.instance.currentTestRunDuration;
     if (elapsed - lastProgressLog >= 15000) {
       lastProgressLog = elapsed;
@@ -193,7 +186,29 @@ export default function () {
       console.warn(`⚠️ דוגמת תקלה ${errorSamples}/3: ${responseMeaning(response)}`);
     }
   }
-  sleep(MIN_WAIT_SECONDS + Math.random() * (MAX_WAIT_SECONDS - MIN_WAIT_SECONDS));
+  pause(MIN_WAIT_SECONDS + Math.random() * (MAX_WAIT_SECONDS - MIN_WAIT_SECONDS));
+}
+
+function samplePeak() {
+  sampledVus.add(exec.instance.vusActive);
+  if (exec.instance.vusActive !== TOTAL_VUS) return;
+  if (!peakWasObserved) {
+    peakWasObserved = true;
+    peakStartedAt.add(Date.now());
+  }
+  peakEndedAt.add(Date.now());
+}
+
+// המשתמש הדוגם ממתין במנות של שנייה, כדי שהמתנה ארוכה לא תצמצם את חלון השיא לדגימה אחת.
+function pause(seconds) {
+  if (__VU !== 1) {
+    sleep(seconds);
+    return;
+  }
+  for (let left = seconds; left > 0; left -= 1) {
+    sleep(Math.min(1, left));
+    samplePeak();
+  }
 }
 
 function values(data, metric) {
