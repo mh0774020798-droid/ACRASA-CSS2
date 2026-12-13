@@ -53,6 +53,10 @@ const P95_TARGET_MS = 3000;
 const ERROR_TARGET = 0.02;
 // טקסט לאימות שהתקבלה אכן תוכן האתר (אופציונלי). אם לא הוגדר, מסתפקים ב־HTTP 200.
 const EXPECTED_TEXT = (__ENV.EXPECTED_TEXT || '').trim();
+// ברירת המחדל: הבדיקה נעצרת מוקדם ברגע שהיעדים נחצים, כדי לא להעמיס לחינם על אתר שכבר
+// לא מגיב. כאשר רוצים לראות את מלוא משך העומס גם אם האתר קורס מיד, יש להעביר
+// RUN_FULL_DURATION=1 ואז הסף עדיין נמדד ומסומן, אבל לא מפסיק את הבדיקה.
+const RUN_FULL_DURATION = __ENV.RUN_FULL_DURATION === '1';
 
 const visits = new Counter('visits');
 const successfulVisits = new Counter('successful_visits');
@@ -85,14 +89,18 @@ export const options = {
     },
   },
   thresholds: {
-    visit_duration: [
-      `p(95)<${P95_TARGET_MS}`,
-      { threshold: 'p(95)<10000', abortOnFail: true, delayAbortEval: '30s' },
-    ],
-    errors: [
-      `rate<${ERROR_TARGET}`,
-      { threshold: 'rate<0.10', abortOnFail: true, delayAbortEval: '30s' },
-    ],
+    visit_duration: RUN_FULL_DURATION
+      ? [`p(95)<${P95_TARGET_MS}`, 'p(95)<10000']
+      : [
+          `p(95)<${P95_TARGET_MS}`,
+          { threshold: 'p(95)<10000', abortOnFail: true, delayAbortEval: '30s' },
+        ],
+    errors: RUN_FULL_DURATION
+      ? [`rate<${ERROR_TARGET}`, 'rate<0.10']
+      : [
+          `rate<${ERROR_TARGET}`,
+          { threshold: 'rate<0.10', abortOnFail: true, delayAbortEval: '30s' },
+        ],
   },
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(95)', 'p(99)'],
   userAgent: 'Site-Performance-Test/1.0 (k6)',
@@ -126,6 +134,7 @@ export function setup() {
   console.log(`🔁 מרווח בין בקשות לכל משתמש: ${MIN_WAIT_SECONDS}–${MAX_WAIT_SECONDS} שניות`);
   console.log(`🪜 עלייה ${RAMP_SECONDS} שניות ← שיא ${HOLD_SECONDS} שניות ← ירידה ${RAMP_SECONDS} שניות`);
   console.log('🎯 יעדים: 95% מהכניסות בפחות מ־3 שניות; פחות מ־2% כניסות כושלות');
+  if (RUN_FULL_DURATION) console.log('🔁 מצב "רצוף": הבדיקה תמשיך את מלוא משך הזמן גם אם היעדים נחצים.');
   console.log('🧭 בודק תחילה שהאתר זמין ושלא מתקבל דף חסימה...');
   const response = http.get(`${BASE_URL}/`, { timeout: '10s', tags: { name: 'preflight', phase: 'preflight' } });
   if (!hasSiteContent(response)) {
@@ -236,6 +245,7 @@ export function handleSummary(data) {
       expected_text: EXPECTED_TEXT,
       min_wait_seconds: MIN_WAIT_SECONDS,
       max_wait_seconds: MAX_WAIT_SECONDS,
+      run_full_duration: RUN_FULL_DURATION,
     },
   };
   return { stdout: output, 'summary.json': JSON.stringify(summary, null, 2) };

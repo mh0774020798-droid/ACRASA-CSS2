@@ -39,6 +39,11 @@ on:
         required: true
         default: '3'
         type: string
+      run_full_duration:
+        description: '🔁 להמשיך את מלוא משך הזמן גם אם האתר קורס מיד (אחרת הבדיקה נעצרת מוקדם)'
+        required: true
+        default: false
+        type: boolean
       authorize_target:
         description: '🔐 אישור: האתר בבעלותי או שיש לי הרשאה מפורשת לבדוק אותו'
         required: true
@@ -68,6 +73,7 @@ env:
   TEST_DURATION: ${{ inputs.duration }}
   MIN_WAIT_SECONDS: ${{ inputs.min_wait_seconds }}
   MAX_WAIT_SECONDS: ${{ inputs.max_wait_seconds }}
+  RUN_FULL_DURATION: ${{ inputs.run_full_duration && '1' || '0' }}
   DISTRIBUTED: '1'
 
 jobs:
