@@ -1,5 +1,7 @@
+import io
 import os
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 import aggregate
@@ -126,6 +128,16 @@ class DistributedTests(unittest.TestCase):
             plan = control.make_plan("5", "2", "1m")
             with self.assertRaisesRegex(ValueError, "חלף"):
                 control.resume({**plan, "start_at": 1})
+
+    def test_transient_github_errors_are_retried(self):
+        response = io.BytesIO(b'{"ok": true}')
+        busy = urllib.error.HTTPError("u", 503, "busy", {}, None)
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "test"}), patch.object(control.time, "sleep"), patch.object(control.urllib.request, "build_opener") as build:
+            build.return_value.open.side_effect = [busy, response]
+            self.assertEqual(control.github("/x"), {"ok": True})
+            build.return_value.open.side_effect = [urllib.error.HTTPError("u", 404, "missing", {}, None)]
+            with self.assertRaises(OSError):
+                control.github("/x")
 
     def test_coordinator_requires_every_prepared_worker(self):
         env = {"GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}

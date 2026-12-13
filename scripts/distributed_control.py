@@ -1,6 +1,7 @@
 """סנכרון מחשבי k6 דרך Artifacts, תוך שימוש ב-REST API המקומי של k6."""
 
 import argparse
+import http.client
 import io
 import json
 import math
@@ -16,6 +17,7 @@ import zipfile
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
+API_ATTEMPTS = 4
 
 # GitHub מגביל מקבילות ל-20 ג'ובים בחשבון חינם ול-40 ב-Pro/Team; מעל זה ג'ובים מחכים
 # בתור, כך שאם המשתמש מבקש יותר, הבדיקה המסונכרנת עלולה לא לעלות יחד. המקסימום
@@ -110,11 +112,21 @@ def github(path, binary=False):
             if urllib.parse.urlparse(newurl).netloc != "api.github.com":
                 redirected.remove_header("Authorization")
             return redirected
-    with urllib.request.build_opener(SafeRedirect()).open(request, timeout=20) as response:
-        raw = response.read(1_000_001)
-        if len(raw) > 1_000_000:
-            raise ValueError("🧭 קובץ תיאום גדול מהצפוי")
-        return raw if binary else json.loads(raw)
+    opener = urllib.request.build_opener(SafeRedirect())
+    for attempt in range(1, API_ATTEMPTS + 1):
+        try:
+            with opener.open(request, timeout=20) as response:
+                raw = response.read(1_000_001)
+            break
+        except (OSError, http.client.HTTPException) as exc:
+            # שגיאות 4xx (חוץ מ-429) לא ייפתרו בניסיון חוזר.
+            permanent = isinstance(exc, urllib.error.HTTPError) and exc.code < 500 and exc.code != 429
+            if permanent or attempt == API_ATTEMPTS:
+                raise OSError(f"🧭 קריאה ל-GitHub נכשלה: {exc}") from exc
+            time.sleep(2 ** attempt)
+    if len(raw) > 1_000_000:
+        raise ValueError("🧭 קובץ תיאום גדול מהצפוי")
+    return raw if binary else json.loads(raw)
 
 
 def artifacts():
