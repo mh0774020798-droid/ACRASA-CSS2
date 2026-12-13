@@ -8,6 +8,10 @@
 
 הסכימה המתוזמנת (אם מופעלת) ממשיכה לרוץ מול `ogenplay.com` כברירת מחדל; אפשר לשנות דרך המשתנים `OGENPLAY_SCHEDULE_TARGET_URL` ו־`OGENPLAY_SCHEDULE_EXPECTED_TEXT`.
 
+### 🔐 הגבלת הדומיינים המותרים (מומלץ)
+
+הגדירו ב־**Settings → Secrets and variables → Actions → Variables** משתנה בשם `LOAD_TEST_ALLOWED_HOSTS`, למשל `ogenplay.com, my-site.co.il`. כאשר הוא מוגדר, בדיקה מול כל דומיין אחר נעצרת לפני יצירת עומס. ההתאמה מדויקת, ולכן תת־דומיין צריך להופיע בנפרד. כשהמשתנה ריק אין הגבלה.
+
 ## ⏰ בדיקה אוטומטית כל כמה שעות — גם כשהמחשב כבוי
 
 נוסף workflow ייעודי: [⏰ בדיקת עומס אוטומטית — עוגן פליי](.github/workflows/scheduled-load-test.yml). ברירת המחדל היא בדיקה כל **4 שעות**, בדקה 17 של השעה, לפי שעון ישראל (`Asia/Jerusalem`). הוא רץ על GitHub Actions; אין צורך להשאיר מחשב פתוח.

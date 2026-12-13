@@ -73,6 +73,7 @@ env:
   TEST_DURATION: ${{ inputs.duration }}
   MIN_WAIT_SECONDS: ${{ inputs.min_wait_seconds }}
   MAX_WAIT_SECONDS: ${{ inputs.max_wait_seconds }}
+  ALLOWED_HOSTS: ${{ vars.LOAD_TEST_ALLOWED_HOSTS }}
   RUN_FULL_DURATION: ${{ inputs.run_full_duration && '1' || '0' }}
   DISTRIBUTED: '1'
 

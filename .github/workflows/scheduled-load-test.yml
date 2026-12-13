@@ -65,6 +65,7 @@ jobs:
       TEST_DURATION: ${{ github.event_name == 'schedule' && vars.OGENPLAY_SCHEDULE_DURATION || inputs.duration || '1m' }}
       MIN_WAIT_SECONDS: ${{ github.event_name == 'schedule' && vars.OGENPLAY_SCHEDULE_MIN_WAIT_SECONDS || inputs.min_wait_seconds || '1' }}
       MAX_WAIT_SECONDS: ${{ github.event_name == 'schedule' && vars.OGENPLAY_SCHEDULE_MAX_WAIT_SECONDS || inputs.max_wait_seconds || '3' }}
+      ALLOWED_HOSTS: ${{ vars.LOAD_TEST_ALLOWED_HOSTS }}
     steps:
       - name: '🔐 אימות הרשאה לפני יצירת עומס'
         env:

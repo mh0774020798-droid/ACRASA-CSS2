@@ -94,6 +94,12 @@ test('אפשר לשנות את תדירות הבקשות לכל משתמש', () 
   assert.ok(fixture.waits.every((seconds) => seconds <= 1));
 });
 
+test('רשימת דומיינים מותרים חוסמת יעד אחר', () => {
+  load({ ALLOWED_HOSTS: 'ogenplay.com, Example.com', TARGET_URL: 'https://example.com:8443' });
+  assert.throws(() => load({ ALLOWED_HOSTS: 'ogenplay.com', TARGET_URL: 'https://example.com' }), /🔐/);
+  assert.throws(() => load({ ALLOWED_HOSTS: 'ogenplay.com', TARGET_URL: 'https://sub.ogenplay.com' }), /🔐/);
+});
+
 test('בדיקת הזמינות אינה נספרת ככניסת עומס', () => {
   const fixture = load();
   fixture.api.setup();
