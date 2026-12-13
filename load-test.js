@@ -42,6 +42,12 @@ if (TEST_SECONDS < 10 || TEST_SECONDS > 600) {
 if (!/^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(?::\d{1,5})?$/.test(BASE_URL) && !/^http:\/\/127\.0\.0\.1:\d+$/.test(BASE_URL)) {
   throw new Error('🎯 כתובת לא תקינה. יש להזין HTTPS מלא, לדוגמה https://example.com (ללא נתיב וללא פרמטרים).');
 }
+// הגבלה אופציונלית: כאשר מוגדרת רשימת דומיינים, בדיקה מול כל דומיין אחר נעצרת לפני יצירת עומס.
+const ALLOWED_HOSTS = (__ENV.ALLOWED_HOSTS || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+const TARGET_HOST = BASE_URL.replace(/^https?:\/\//, '').replace(/:\d+$/, '').toLowerCase();
+if (ALLOWED_HOSTS.length && !ALLOWED_HOSTS.includes(TARGET_HOST)) {
+  throw new Error(`🔐 הדומיין ${TARGET_HOST} אינו ברשימה המותרת (LOAD_TEST_ALLOWED_HOSTS).`);
+}
 const GLOBAL_VUS = Number(rawUsers);
 // חלוקה מדויקת: שלושת המחשבים הראשונים מקבלים משתמש נוסף כאשר יש שארית 3.
 const TOTAL_VUS = Math.floor(GLOBAL_VUS / SHARD_COUNT) + (SHARD_INDEX <= GLOBAL_VUS % SHARD_COUNT ? 1 : 0);
