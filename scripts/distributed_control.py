@@ -330,8 +330,8 @@ def resume(start):
         print(metrics["resource_error"], flush=True)
     code = metrics["exit_code"]
     # RUN_FULL_DURATION=1 → המשתמש כבר יודע שהיעדים עלולים להיחצות, ורוצה את מלוא
-    # הריצה בכל מקרה. יציאה 99 של k6 היא "ספים נכשלו", לא תקלה אמיתית. בלי זה
-    # fail-fast של ה-matrix מבטל את יתר המחשבים ברגע שמחשב אחד מסיים ראשון עם 99.
+    # הריצה בכל מקרה. יציאה 99 של k6 היא "ספים נכשלו", לא תקלה אמיתית, ולכן אין
+    # לסמן את המחשב ככושל ברמת ה-workflow.
     if code == 99 and os.environ.get("RUN_FULL_DURATION") == "1" and not metrics.get("resource_error"):
         print("ℹ️ היעדים של k6 לא התקיימו, אך הבדיקה הושלמה (מצב רצוף); לא מסמנים כשלון ברמת ה-workflow.", flush=True)
         return 0

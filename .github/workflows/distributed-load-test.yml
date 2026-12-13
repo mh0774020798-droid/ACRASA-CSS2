@@ -108,7 +108,9 @@ jobs:
     runs-on: ${{ inputs.runner_type == 'self-hosted' && fromJSON('["self-hosted","linux","x64","ogenplay-load"]') || fromJSON('["ubuntu-latest"]') }}
     timeout-minutes: 20
     strategy:
-      fail-fast: true
+      # כישלון של מחשב אחד לא מבטל את השאר: המחשבים שהספיקו לרוץ מסיימים, והדוח
+      # המשולב מציג מה שנאסף (כמות לא מאומתת כשחסר מחשב).
+      fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       SHARD_INDEX: ${{ matrix.index }}
