@@ -134,7 +134,8 @@ def aggregate(plan, entries):
     return {"title": title, "tone": "success" if passed else "warning", "explanation": explanation, "target": ", ".join(sorted(targets_seen)) or "לא נשמרה כתובת בדוח",
             "rows": rows, "errors": base["errors"], "targets": [("אימות הכמות בחלונות שיא חופפים", "✅ הושג" if peak_confirmed else "❌ לא אומת"),
                 ("בכל מחשב: p95 נמוך מ־3 שניות ופחות מ־2% תקלות", "✅ הושג" if all_passed and not missing else "❌ לא הושג")],
-            "notes": notes, "passed": passed, "workers": sorted(rows_by_worker, key=lambda row: int(row[0]))}
+            "notes": notes, "passed": passed, "valid": valid, "run_full_duration": bool(settings.get("run_full_duration")),
+            "workers": sorted(rows_by_worker, key=lambda row: int(row[0]))}
 
 
 def main():
@@ -159,7 +160,15 @@ def main():
     args.markdown.write_text(markdown, encoding="utf-8")
     args.html.write_text(summarize.render_html(report), encoding="utf-8")
     print(markdown, end="")
-    return 0 if report["passed"] else 1
+    if report["passed"]:
+        return 0
+    # במצב "רצוף" המשתמש ביקש למדוד גם כשהאתר קורס. אם הבדיקה עצמה תקינה (השיא
+    # אומת בכל המחשבים) אבל האתר לא עמד ביעדים — זו תוצאת מדידה, לא תקלת כלי, ולכן
+    # לא מסמנים את ה-workflow כאדום. דוח לא תקין (מחשב חסר, אין חפיפה) עדיין נכשל.
+    if report.get("run_full_duration") and report.get("valid"):
+        print("\nℹ️ מצב רצוף: הבדיקה רצה כראוי והשיא אומת; האתר לא עמד ביעדים — זו התוצאה, לא כשל בכלי.", end="")
+        return 0
+    return 1
 
 
 if __name__ == "__main__":

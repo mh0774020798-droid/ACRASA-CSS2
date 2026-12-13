@@ -122,6 +122,26 @@ class DistributedTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertIn("4,000", dict(report["rows"])["🐢 p95 הגבוה ביותר במחשב בדיקה אחד"])
 
+    def test_full_duration_site_failure_is_valid_but_not_passed(self):
+        # במצב רצוף: השיא אומת, אבל האתר חרג מהיעדים (p95 גבוה). זו תוצאת מדידה,
+        # לא תקלת כלי — valid=True, passed=False, run_full_duration=True. בזכות זה
+        # main() מחזיר יציאה 0 ולא מסמן את ה-workflow כאדום.
+        first, second = entry(1, 3), entry(2, 2)
+        for data, _ in (first, second):
+            data["site_test"]["run_full_duration"] = True
+            data["metrics"]["visit_duration"]["values"]["p(95)"] = 10001
+        report = aggregate.aggregate(control.make_plan("5", "2", "1m"), [first, second])
+        self.assertFalse(report["passed"])
+        self.assertTrue(report["valid"])
+        self.assertTrue(report["run_full_duration"])
+
+    def test_full_duration_does_not_rescue_a_broken_run(self):
+        # מצב רצוף לא מכסה על ריצה לא תקינה: מחשב חסר → valid=False, גם אם רצוף.
+        first = entry(1, 3)
+        first[0]["site_test"]["run_full_duration"] = True
+        report = aggregate.aggregate(control.make_plan("5", "2", "1m"), [first])
+        self.assertFalse(report["valid"])
+
     def test_missing_duplicate_unmatched_and_nonoverlapping_workers_fail(self):
         plan = control.make_plan("5", "2", "1m")
         for entries in [[entry(1, 3)], [entry(1, 3), entry(1, 3)], [entry(1, 3), entry(2, 2, 3000, 4000)], [entry(1, 2), entry(2, 2)]]:
