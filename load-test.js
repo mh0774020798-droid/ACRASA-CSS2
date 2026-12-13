@@ -185,7 +185,8 @@ export default function () {
     if (elapsed - lastProgressLog >= 15000) {
       lastProgressLog = elapsed;
       const progress = exec.scenario.progress;
-      const stage = progress < 0.2 ? '🟦 עלייה בעומס' : progress < 0.8 ? '🟩 עומס השיא' : '🟨 ירידה בעומס';
+      const ramp = RAMP_SECONDS / TEST_SECONDS;
+      const stage = progress < ramp ? '🟦 עלייה בעומס' : progress < 1 - ramp ? '🟩 עומס השיא' : '🟨 ירידה בעומס';
       console.log(`📈 ${stage} | התקדמות ${Math.round(progress * 100)}% | פעילים כרגע ${exec.instance.vusActive} | דוגמת כניסה: ${Math.round(elapsedMs)} מילישניות, HTTP ${response.status}`);
     }
     if (!success && errorSamples < 3) {
